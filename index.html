@@ -1,0 +1,1285 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Hospital Navigator - Multi Floor Demo</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Segoe UI,Arial,sans-serif;
+    background:#eef3f8;
+}
+
+header{
+    background:#005a9c;
+    color:white;
+    padding:15px;
+    text-align:center;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    padding:15px;
+}
+
+.card{
+    background:white;
+    margin-bottom:15px;
+    padding:15px;
+    border-radius:10px;
+    box-shadow:0 2px 5px rgba(0,0,0,.12);
+}
+
+label{
+    display:block;
+    margin-top:10px;
+    font-weight:bold;
+}
+
+select,input{
+    width:100%;
+    padding:10px;
+    margin-top:5px;
+    box-sizing:border-box;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    margin-top:15px;
+    background:#005a9c;
+    color:white;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#0078d4;
+}
+
+svg{
+    width:100%;
+    height:auto;
+}
+
+.node{
+    fill:white;
+    stroke:#333;
+    stroke-width:3;
+}
+
+.activeNode{
+    fill:#ff8000;
+}
+
+.link{
+    stroke:#d0d0d0;
+    stroke-width:8;
+}
+
+.activeLink{
+    stroke:#ff8000;
+    stroke-width:12;
+}
+
+.routeStep{
+    padding:4px 0;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>University Hospital Wales</h1>
+<h3>Multi Floor Demonstrator</h3>
+</header>
+
+
+
+<div class="card">
+
+<label>📍 I AM HERE (Start Point)</label>
+<select id="start"></select>
+
+<label>🎯 DESTINATION</label>
+<select id="end"></select>
+
+<button onclick="navigateRoute()">
+Find Route
+</button>
+
+</div>
+
+<div class="card" id="results">
+
+Choose a route.
+
+</div>
+
+
+<div class="card">
+
+<h3>Start Floor Map</h3>
+
+<div id="startFloorMap"></div>
+
+<hr>
+
+<h3>Destination Floor Map</h3>
+
+<div id="destinationFloorMap"></div>
+
+</div>
+
+
+
+
+
+<div id="gfMap" style="display:none">
+
+<svg viewBox="0 0 1000 700">
+
+<!-- Connections -->
+
+<line id="ENTRANCE-RECEPTION"
+class="link"
+x1="120" y1="600"
+x2="120" y2="450"/>
+
+<line id="RECEPTION-CONCOURSE"
+class="link"
+x1="120" y1="450"
+x2="450" y2="450"/>
+
+<line id="RECEPTION-INFO_DESK"
+class="link"
+x1="120" y1="450"
+x2="120" y2="250"/>
+
+<line id="CONCOURSE-PHARMACY"
+class="link"
+x1="450" y1="450"
+x2="450" y2="250"/>
+
+<line id="CONCOURSE-COFFEE"
+class="link"
+x1="450" y1="450"
+x2="450" y2="650"/>
+
+<line id="CONCOURSE-OUTPATIENTS"
+class="link"
+x1="450" y1="450"
+x2="800" y2="450"/>
+
+<line id="CONCOURSE-LIFT_A_GF"
+class="link"
+x1="450" y1="450"
+x2="650" y2="300"/>
+
+<line id="CONCOURSE-LIFT_B_GF"
+class="link"
+x1="450" y1="450"
+x2="650" y2="450"/>
+
+<line id="CONCOURSE-STAIRS_GF"
+class="link"
+x1="450" y1="450"
+x2="650" y2="600"/>
+
+<!-- Nodes -->
+
+<circle id="ENTRANCE"
+class="node"
+cx="120"
+cy="600"
+r="20"/>
+
+<text x="70" y="640">
+Entrance
+</text>
+
+<circle id="RECEPTION"
+class="node"
+cx="120"
+cy="450"
+r="20"/>
+
+<text x="70" y="420">
+Reception
+</text>
+
+<circle id="INFO_DESK"
+class="node"
+cx="120"
+cy="250"
+r="20"/>
+
+<text x="40" y="220">
+Information Desk
+</text>
+
+<circle id="CONCOURSE"
+class="node"
+cx="450"
+cy="450"
+r="20"/>
+
+<text x="390" y="420">
+Concourse
+</text>
+
+<circle id="PHARMACY"
+class="node"
+cx="450"
+cy="250"
+r="20"/>
+
+<text x="400" y="220">
+Pharmacy
+</text>
+
+<circle id="COFFEE"
+class="node"
+cx="450"
+cy="650"
+r="20"/>
+
+<text x="390" y="690">
+Coffee Shop
+</text>
+
+<circle id="OUTPATIENTS"
+class="node"
+cx="800"
+cy="450"
+r="20"/>
+
+<text x="730" y="420">
+Outpatients
+</text>
+
+<circle id="LIFT_A_GF"
+class="node"
+cx="650"
+cy="300"
+r="20"/>
+
+<text x="590" y="270">
+Lift A
+</text>
+
+<circle id="LIFT_B_GF"
+class="node"
+cx="650"
+cy="450"
+r="20"/>
+
+<text x="590" y="420">
+Lift B
+</text>
+
+<circle id="STAIRS_GF"
+class="node"
+cx="650"
+cy="600"
+r="20"/>
+
+<text x="585" y="640">
+Stairs
+</text>
+
+</svg>
+
+</div>
+
+<div id="l1Map" style="display:none">
+
+<svg viewBox="0 0 1000 650">
+
+<!-- lines -->
+
+<line id="LIFT_A_L1-CARDIOLOGY"
+class="link"
+x1="500" y1="250"
+x2="750" y2="250"/>
+
+<line id="LIFT_A_L1-RADIOLOGY"
+class="link"
+x1="500" y1="250"
+x2="250" y2="250"/>
+
+<line id="LIFT_A_L1-ENDOSCOPY"
+class="link"
+x1="500" y1="250"
+x2="500" y2="420"/>
+
+<line id="ENDOSCOPY-RESPIRATORY"
+class="link"
+x1="500" y1="420"
+x2="500" y2="520"/>
+
+<line id="RESPIRATORY-DIABETES"
+class="link"
+x1="500" y1="520"
+x2="500" y2="620"/>
+
+<line id="LIFT_A_L1-CLINIC1"
+class="link"
+x1="500" y1="250"
+x2="500" y2="100"/>
+
+<line id="LIFT_B_L1-STAIRS_L1"
+class="link"
+x1="150" y1="520"
+x2="300" y2="520"/>
+
+<line id="STAIRS_L1-CLINIC2"
+class="link"
+x1="300" y1="520"
+x2="450" y2="520"/>
+
+<!-- nodes -->
+
+<circle id="LIFT_A_L1"
+class="node"
+cx="500"
+cy="250"
+r="20"/>
+
+<text x="450" y="285">
+Lift A L1
+</text>
+
+<circle id="CARDIOLOGY"
+class="node"
+cx="750"
+cy="250"
+r="20"/>
+
+<text x="700" y="220">
+Cardiology
+</text>
+
+<circle id="RADIOLOGY"
+class="node"
+cx="250"
+cy="250"
+r="20"/>
+
+<text x="200" y="220">
+Radiology
+</text>
+
+<circle id="ENDOSCOPY"
+class="node"
+cx="500"
+cy="420"
+r="20"/>
+
+<text x="455" y="460">
+Endoscopy
+</text>
+
+<circle id="RESPIRATORY"
+class="node"
+cx="500"
+cy="520"
+r="20"/>
+
+<text x="425" y="560">
+Respiratory
+</text>
+
+<circle id="DIABETES"
+class="node"
+cx="500"
+cy="620"
+r="20"/>
+
+<text x="435" y="610">
+Diabetes
+</text>
+
+<circle id="CLINIC1"
+class="node"
+cx="500"
+cy="100"
+r="20"/>
+
+<text x="460" y="70">
+Clinic 1
+</text>
+
+<circle id="LIFT_B_L1"
+class="node"
+cx="150"
+cy="520"
+r="20"/>
+
+<text x="100" y="560">
+Lift B
+</text>
+
+<circle id="STAIRS_L1"
+class="node"
+cx="300"
+cy="520"
+r="20"/>
+
+<text x="260" y="560">
+Stairs
+</text>
+
+<circle id="CLINIC2"
+class="node"
+cx="450"
+cy="520"
+r="20"/>
+
+<text x="410" y="560">
+Clinic 2
+</text>
+
+</svg>
+
+</div>
+
+<div id="l2Map" style="display:none">
+
+<svg viewBox="0 0 1000 750">
+
+<line id="LIFT_A_L2-WARD_EAST" class="link"
+x1="500" y1="250"
+x2="750" y2="250"/>
+
+<line id="LIFT_A_L2-WARD_WEST" class="link"
+x1="500" y1="250"
+x2="250" y2="250"/>
+
+<line id="LIFT_A_L2-THEATRES" class="link"
+x1="500" y1="250"
+x2="500" y2="420"/>
+
+<line id="THEATRES-ICU" class="link"
+x1="500" y1="420"
+x2="500" y2="540"/>
+
+<line id="ICU-HDU" class="link"
+x1="500" y1="540"
+x2="500" y2="650"/>
+
+<line id="LIFT_A_L2-SURGICAL" class="link"
+x1="500" y1="250"
+x2="500" y2="100"/>
+
+<line id="LIFT_A_L2-LIFT_B_L2" class="link"
+x1="500" y1="250"
+x2="150" y2="540"/>
+
+<line id="LIFT_B_L2-STAIRS_L2" class="link"
+x1="150" y1="540"
+x2="300" y2="540"/>
+
+<line id="STAIRS_L2-MEDICAL" class="link"
+x1="300" y1="540"
+x2="450" y2="540"/>
+
+<circle id="LIFT_A_L2" class="node"
+cx="500" cy="250" r="20"/>
+
+<text x="450" y="285">
+Lift A L2
+</text>
+
+<circle id="WARD_EAST" class="node"
+cx="750" cy="250" r="20"/>
+
+<text x="675" y="220">
+Ward East
+</text>
+
+<circle id="WARD_WEST" class="node"
+cx="250" cy="250" r="20"/>
+
+<text x="175" y="220">
+Ward West
+</text>
+
+<circle id="THEATRES" class="node"
+cx="500" cy="420" r="20"/>
+
+<text x="440" y="460">
+Theatres
+</text>
+
+<circle id="ICU" class="node"
+cx="500" cy="540" r="20"/>
+
+<text x="485" y="580">
+ICU
+</text>
+
+<circle id="HDU" class="node"
+cx="500" cy="650" r="20"/>
+
+<text x="485" y="690">
+HDU
+</text>
+
+<circle id="SURGICAL" class="node"
+cx="500" cy="100" r="20"/>
+
+<text x="385" y="70">
+Surgical Assessment
+</text>
+
+<circle id="LIFT_B_L2" class="node"
+cx="150" cy="540" r="20"/>
+
+<text x="95" y="580">
+Lift B L2
+</text>
+
+<circle id="STAIRS_L2" class="node"
+cx="300" cy="540" r="20"/>
+
+<text x="245" y="580">
+Stairs
+</text>
+
+<circle id="MEDICAL" class="node"
+cx="450" cy="540" r="20"/>
+
+<text x="355" y="520">
+Medical Ward
+</text>
+
+</svg>
+
+</div>
+
+<div id="l3Map" style="display:none">
+
+<svg viewBox="0 0 1000 750">
+
+<line id="LIFT_A_L3-MATERNITY"
+class="link"
+x1="500" y1="250"
+x2="750" y2="250"/>
+
+<line id="MATERNITY-NEONATAL"
+class="link"
+x1="750" y1="250"
+x2="900" y2="250"/>
+
+<line id="LIFT_A_L3-PAEDIATRICS"
+class="link"
+x1="500" y1="250"
+x2="500" y2="420"/>
+
+<line id="PAEDIATRICS-CHILDRENS_OUTPATIENTS"
+class="link"
+x1="500" y1="420"
+x2="500" y2="620"/>
+
+<line id="LIFT_A_L3-WOMENS_HEALTH"
+class="link"
+x1="500" y1="250"
+x2="250" y2="250"/>
+
+<line id="LIFT_A_L3-LIFT_B_L3"
+class="link"
+x1="500" y1="250"
+x2="500" y2="120"/>
+
+<line id="LIFT_B_L3-STAIRS_L3"
+class="link"
+x1="500" y1="120"
+x2="750" y2="120"/>
+
+<line id="STAIRS_L3-FAMILY_ROOM"
+class="link"
+x1="750" y1="120"
+x2="900" y2="120"/>
+
+<circle id="LIFT_A_L3" class="node" cx="500" cy="250" r="20"/>
+<text x="440" y="285">Lift A L3</text>
+
+<circle id="MATERNITY" class="node" cx="750" cy="250" r="20"/>
+<text x="680" y="220">Maternity</text>
+
+<circle id="NEONATAL" class="node" cx="900" cy="250" r="20"/>
+<text x="840" y="220">Neonatal</text>
+
+<circle id="PAEDIATRICS" class="node" cx="500" cy="420" r="20"/>
+<text x="440" y="460">Paediatrics</text>
+
+<circle id="CHILDRENS_OUTPATIENTS"
+class="node"
+cx="500"
+cy="620"
+r="20"/>
+
+<text x="390" y="670">
+Children's Outpatients
+</text>
+
+<circle id="WOMENS_HEALTH"
+class="node"
+cx="250"
+cy="250"
+r="20"/>
+
+<text x="150" y="220">
+Women's Health
+</text>
+
+<circle id="LIFT_B_L3"
+class="node"
+cx="500"
+cy="120"
+r="20"/>
+
+<text x="440" y="90">
+Lift B L3
+</text>
+
+<circle id="STAIRS_L3"
+class="node"
+cx="750"
+cy="120"
+r="20"/>
+
+<text x="700" y="90">
+Stairs
+</text>
+
+<circle id="FAMILY_ROOM"
+class="node"
+cx="900"
+cy="120"
+r="20"/>
+
+<text x="820" y="90">
+Family Room
+</text>
+
+</svg>
+
+
+</div>
+
+</div>
+
+<script>
+
+const names = {
+
+ENTRANCE:"Main Entrance",
+RECEPTION:"Reception",
+INFO_DESK:"Information Desk",
+CONCOURSE:"Main Concourse",
+PHARMACY:"Pharmacy",
+COFFEE:"Coffee Shop",
+OUTPATIENTS:"Outpatients",
+
+LIFT_A_GF:"Lift A Ground Floor",
+LIFT_B_GF:"Lift B Ground Floor",
+STAIRS_GF:"Stairs Ground Floor",
+
+LIFT_A_L1:"Lift A Level 1",
+LIFT_B_L1:"Lift B Level 1",
+STAIRS_L1:"Stairs Level 1",
+
+CARDIOLOGY:"Cardiology",
+RADIOLOGY:"Radiology",
+ENDOSCOPY:"Endoscopy",
+RESPIRATORY:"Respiratory Clinic",
+DIABETES:"Diabetes Clinic",
+CLINIC1:"Clinic 1",
+CLINIC2:"Clinic 2",
+
+LIFT_A_L2:"Lift A Level 2",
+LIFT_B_L2:"Lift B Level 2",
+STAIRS_L2:"Stairs Level 2",
+
+WARD_EAST:"Ward East",
+WARD_WEST:"Ward West",
+SURGICAL:"Surgical Assessment Unit",
+THEATRES:"Operating Theatres",
+ICU:"Intensive Care Unit",
+HDU:"High Dependency Unit",
+MEDICAL:"Medical Ward",
+
+LIFT_A_L3:"Lift A Level 3",
+LIFT_B_L3:"Lift B Level 3",
+STAIRS_L3:"Stairs Level 3",
+
+MATERNITY:"Maternity Unit",
+NEONATAL:"Neonatal Unit",
+PAEDIATRICS:"Paediatrics",
+CHILDRENS_OUTPATIENTS:"Children's Outpatients",
+WOMENS_HEALTH:"Women's Health Clinic",
+FAMILY_ROOM:"Family Waiting Area"
+
+};
+
+const images = {
+
+ENTRANCE:"images/entrance.png",
+RECEPTION:"images/reception.png",
+INFO_DESK:"images/reception.png",
+CONCOURSE:"images/concourse.png",
+PHARMACY:"images/pharmacy.png",
+COFFEE:"images/concourse.png",
+OUTPATIENTS:"images/outpatients.png",
+LIFT_A_GF:"images/lifts.png",
+LIFT_B_GF:"images/lifts.png",
+
+STAIRS_GF:"images/hospital_stairs.png",
+LIFT_A_L1:"images/images/lifts.png",
+LIFT_A_L2:"images/lifts.png",
+LIFT_A_L3:"images/lifts.png",
+LIFT_B_L2:"images/lifts.png",
+LIFT_B_L3:"images/lifts.png",
+STAIRS_L1:"images/hospital_stairs.png",
+STAIRS_L2:"images/hospital_stairs.png",
+STAIRS_L3:"images/hospital_stairs.png",
+
+CARDIOLOGY:"images/hospital_clinic.png",
+RADIOLOGY:"images/hospital_clinic.png",
+RESPIRATORY:"images/hospital_clinic.png",
+DIABETES:"images/hospital_clinic.png",
+WOMENS_HEALTH:"images/hospital_clinic.png",
+CLINIC1:"images/hospital_clinic.png",
+CLINIC2:"images/hospital_clinic.png",
+CHILDRENS_OUTPATIENTS:"images/hospital_clinic.png",
+
+WARD_EAST:"images/hospital_ward.png",
+WARD_WEST:"images/hospital_ward.png",
+THEATRES:"images/hospital_ward.png",
+ICU:"images/hospital_ward.png",
+HDU:"images/hospital_ward.png",
+MATERNITY:"images/hospital_ward.png",
+NEONATAL:"images/hospital_ward.png",
+PAEDIATRICS:"images/hospital_ward.png",
+FAMILY_ROOM:"images/family_room.png"
+
+};
+
+
+
+const graph = {
+
+ENTRANCE:["RECEPTION"],
+
+RECEPTION:[
+"ENTRANCE",
+"CONCOURSE",
+"INFO_DESK"
+],
+
+INFO_DESK:["RECEPTION"],
+
+CONCOURSE:[
+"RECEPTION",
+"PHARMACY",
+"COFFEE",
+"OUTPATIENTS",
+"LIFT_A_GF",
+"LIFT_B_GF",
+"STAIRS_GF"
+],
+
+PHARMACY:["CONCOURSE"],
+COFFEE:["CONCOURSE"],
+OUTPATIENTS:["CONCOURSE"],
+
+LIFT_A_GF:[
+"CONCOURSE",
+"LIFT_A_L1"
+],
+
+LIFT_B_GF:[
+"CONCOURSE",
+"LIFT_B_L1"
+],
+
+STAIRS_GF:[
+"CONCOURSE",
+"STAIRS_L1"
+],
+
+LIFT_A_L1:[
+"CARDIOLOGY",
+"RADIOLOGY",
+"ENDOSCOPY",
+"CLINIC1",
+"LIFT_B_L1",
+"LIFT_A_GF",
+"LIFT_A_L2"
+],
+
+CARDIOLOGY:["LIFT_A_L1"],
+RADIOLOGY:["LIFT_A_L1"],
+CLINIC1:["LIFT_A_L1"],
+
+ENDOSCOPY:[
+"LIFT_A_L1",
+"RESPIRATORY"
+],
+
+RESPIRATORY:[
+"ENDOSCOPY",
+"DIABETES"
+],
+
+DIABETES:[
+"RESPIRATORY"
+],
+
+LIFT_B_L1:[
+"STAIRS_L1",
+"LIFT_A_L1",
+"LIFT_B_GF",
+"LIFT_B_L2"
+],
+
+STAIRS_L1:[
+"LIFT_B_L1",
+"CLINIC2",
+"STAIRS_GF",
+"STAIRS_L2"
+],
+
+CLINIC2:["STAIRS_L1"],
+
+LIFT_A_L2:[
+"WARD_EAST",
+"WARD_WEST",
+"THEATRES",
+"SURGICAL",
+"LIFT_B_L2",
+"LIFT_A_L1",
+"LIFT_A_L3"
+],
+
+WARD_EAST:["LIFT_A_L2"],
+WARD_WEST:["LIFT_A_L2"],
+SURGICAL:["LIFT_A_L2"],
+
+THEATRES:[
+"LIFT_A_L2",
+"ICU"
+],
+
+ICU:[
+"THEATRES",
+"HDU"
+],
+
+HDU:["ICU"],
+
+LIFT_B_L2:[
+"STAIRS_L2",
+"LIFT_A_L2",
+"LIFT_B_L1",
+"LIFT_B_L3"
+],
+
+STAIRS_L2:[
+"LIFT_B_L2",
+"MEDICAL",
+"STAIRS_L1",
+"STAIRS_L3"
+],
+
+MEDICAL:["STAIRS_L2"],
+
+LIFT_A_L3:[
+"MATERNITY",
+"NEONATAL",
+"PAEDIATRICS",
+"WOMENS_HEALTH",
+"LIFT_B_L3",
+"LIFT_A_L2"
+],
+
+MATERNITY:[
+"LIFT_A_L3",
+"NEONATAL"
+],
+
+NEONATAL:[
+"MATERNITY",
+"LIFT_A_L3"
+],
+
+PAEDIATRICS:[
+"LIFT_A_L3",
+"CHILDRENS_OUTPATIENTS"
+],
+
+CHILDRENS_OUTPATIENTS:[
+"PAEDIATRICS"
+],
+
+WOMENS_HEALTH:[
+"LIFT_A_L3"
+],
+
+LIFT_B_L3:[
+"LIFT_A_L3",
+"STAIRS_L3",
+"LIFT_B_L2"
+],
+
+STAIRS_L3:[
+"LIFT_B_L3",
+"FAMILY_ROOM",
+"STAIRS_L2"
+],
+
+FAMILY_ROOM:[
+"STAIRS_L3"
+]
+
+};
+
+
+const nodeFloors = {
+
+ENTRANCE:"GF",
+RECEPTION:"GF",
+INFO_DESK:"GF",
+CONCOURSE:"GF",
+PHARMACY:"GF",
+COFFEE:"GF",
+OUTPATIENTS:"GF",
+
+CARDIOLOGY:"L1",
+RADIOLOGY:"L1",
+ENDOSCOPY:"L1",
+RESPIRATORY:"L1",
+DIABETES:"L1",
+CLINIC1:"L1",
+CLINIC2:"L1",
+
+WARD_EAST:"L2",
+WARD_WEST:"L2",
+SURGICAL:"L2",
+THEATRES:"L2",
+ICU:"L2",
+HDU:"L2",
+MEDICAL:"L2",
+
+MATERNITY:"L3",
+NEONATAL:"L3",
+PAEDIATRICS:"L3",
+CHILDRENS_OUTPATIENTS:"L3",
+WOMENS_HEALTH:"L3",
+FAMILY_ROOM:"L3"
+
+};
+
+
+function getFloor(node){
+
+if(node.endsWith("_GF"))
+return "GF";
+
+if(node.endsWith("_L1"))
+return "L1";
+
+if(node.endsWith("_L2"))
+return "L2";
+
+if(node.endsWith("_L3"))
+return "L3";
+
+return null;
+
+}
+
+
+function showFloorMaps(startNode,endNode){
+
+const startFloor =
+nodeFloors[startNode] ||
+getFloor(startNode);
+
+const endFloor =
+nodeFloors[endNode] ||
+getFloor(endNode);
+
+if(startFloor){
+
+document.getElementById(
+'startFloorMap'
+).innerHTML =
+
+`
+<h3>Current Floor (${startFloor})</h3>
+
+${document.getElementById(
+startFloor.toLowerCase() + 'Map'
+).innerHTML}
+
+`;
+
+}
+
+if(endFloor){
+
+document.getElementById(
+'destinationFloorMap'
+).innerHTML =
+
+`
+<h3>Destination Floor (${endFloor})</h3>
+
+${document.getElementById(
+endFloor.toLowerCase() + 'Map'
+).innerHTML}
+
+`;
+
+}
+
+}
+
+
+
+
+
+const start =
+document.getElementById('start');
+
+const end =
+document.getElementById('end');
+
+Object.keys(graph).forEach(id=>{
+
+start.add(
+new Option(names[id],id)
+);
+
+end.add(
+new Option(names[id],id)
+);
+
+});
+
+start.value="ENTRANCE";
+end.value="FAMILY_ROOM";
+
+function setLocation(){
+
+start.value =
+document.getElementById(
+'qrLocation'
+).value;
+
+}
+
+function shortestPath(start,end){
+
+let queue=[[start]];
+let visited={};
+
+while(queue.length){
+
+let path=queue.shift();
+let node=path[path.length-1];
+
+if(node===end){
+return path;
+}
+
+if(!visited[node]){
+
+visited[node]=true;
+
+graph[node].forEach(next=>{
+
+queue.push([
+...path,
+next
+]);
+
+});
+
+}
+
+}
+
+return null;
+
+}
+
+function clearMap(){
+
+document
+.querySelectorAll('.node')
+.forEach(x=>
+x.classList.remove(
+'activeNode'
+));
+
+document
+.querySelectorAll('.link')
+.forEach(x=>
+x.classList.remove(
+'activeLink'
+));
+
+}
+
+function navigateRoute(){
+
+clearMap();
+
+const route =
+shortestPath(
+start.value,
+end.value
+);
+
+route.forEach((node,index)=>{
+
+const mapNode =
+document.getElementById(node);
+
+if(mapNode){
+
+mapNode.classList.add(
+'activeNode'
+);
+
+}
+
+if(index<route.length-1){
+
+const id1 =
+node +
+"-" +
+route[index+1];
+
+const id2 =
+route[index+1] +
+"-" +
+node;
+
+const line =
+document.getElementById(id1)
+||
+document.getElementById(id2);
+
+if(line){
+
+line.classList.add(
+'activeLink'
+);
+
+}
+
+}
+
+});
+
+const distance =
+(route.length-1)*25;
+
+const mins =
+Math.max(
+1,
+Math.ceil(
+distance/70
+)
+);
+
+document
+.getElementById(
+'results'
+)
+.innerHTML =
+
+`
+<h3>Route Found</h3>
+
+<p><strong>From:</strong>
+${names[start.value]}
+</p>
+
+<p><strong>To:</strong>
+${names[end.value]}
+</p>
+
+<p><strong>Estimated Distance:</strong>
+${distance} metres
+</p>
+
+<p><strong>Estimated Time:</strong>
+${mins} minute(s)
+</p>
+
+<h4>Directions</h4>
+
+${route.map(
+r=>`
+
+<div style="
+display:flex;
+align-items:center;
+gap:15px;
+margin-bottom:10px;
+">
+
+<div class="routeStep"
+     style="
+       cursor:pointer;
+       min-width:220px;
+       font-weight:bold;
+     "
+     onclick="showLocationImage('${r}')">
+
+➜ ${names[r]}
+
+</div>
+
+<img
+     src="${images[r]}"
+     style="
+        width:180px;
+        border-radius:8px;
+        border:1px solid #ccc;
+     ">
+
+</div>
+
+`
+).join("")}
+
+`;
+showFloorMaps(
+start.value,
+end.value
+);
+
+}
+
+navigateRoute();
+
+</script>
+
+</body>
+</html>
